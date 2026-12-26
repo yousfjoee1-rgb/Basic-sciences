@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>JOEE | تدريب الناشئين - منصة 3D التفاعلية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #070913;
+      --panel: rgba(15, 20, 38, 0.82);
+      --panel-border: rgba(255, 255, 255, 0.12);
+      --primary: #38bdf8;
+      --secondary: #818cf8;
+      --accent: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      line-height: 1.75;
+      min-height: 100vh;
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .container {
+      width: min(1200px, 94%);
+      margin: 0 auto;
+    }
+
+    /* 1) JOEE TOP BRANDING */
+    .top-brand {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(7, 9, 19, 0.82);
+      border-bottom: 1px solid var(--panel-border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .joee-logo {
+      font-size: clamp(1.4rem, 3vw, 1.8rem);
+      font-weight: 900;
+      letter-spacing: 5px;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #38bdf8, #a855f7, #22c55e);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 28px rgba(56, 189, 248, 0.35);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      color: var(--text);
+      text-decoration: none;
+      font-size: clamp(0.82rem, 2vw, 0.94rem);
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.03);
+      transition: 0.25s ease;
+    }
+
+    .nav-links a:hover, .nav-links a:active {
+      border-color: var(--primary);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    /* HERO */
+    .hero {
+      padding: clamp(36px, 7vw, 72px) 0 clamp(24px, 4vw, 44px);
+      text-align: center;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(129, 140, 248, 0.16);
+      border: 1px solid rgba(129, 140, 248, 0.4);
+      color: #c7d2fe;
+      font-size: clamp(0.8rem, 2.2vw, 0.95rem);
+      margin-bottom: 20px;
+    }
+
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      min-height: 46px;
+      border-radius: 14px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel);
+      color: var(--text);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: clamp(0.88rem, 2.2vw, 0.98rem);
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+      text-align: center;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+      box-shadow: 0 12px 30px rgba(56, 189, 248, 0.18);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #6366f1);
+      border: none;
+    }
+
+    /* SECTIONS & 3D CARDS */
+    section {
+      padding: clamp(22px, 4vw, 42px) 0;
+    }
+
+    .card-3d {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: clamp(18px, 3vw, 24px);
+      padding: clamp(16px, 3.5vw, 28px);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      transform-style: preserve-3d;
+      transition: transform 0.35s ease, border-color 0.35s ease;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .section-title {
+      font-size: clamp(1.2rem, 3vw, 1.55rem);
+      font-weight: 800;
+    }
+
+    .section-tag {
+      font-size: 0.82rem;
+      color: var(--primary);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .pdf-frame {
+      width: 100%;
+      height: clamp(420px, 68vh, 720px);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      background: #0b1020;
+      display: block;
+    }
+
+    .pdf-note {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .pdf-btn-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* QUIZ */
+    .quiz-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      padding: 10px 14px;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .tab-btn.active, .tab-btn:hover {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      border-color: transparent;
+    }
+
+    .quiz-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+
+    .stat-box strong {
+      display: block;
+      font-size: clamp(1.1rem, 2.8vw, 1.45rem);
+      color: var(--primary);
+    }
+
+    .stat-box span {
+      font-size: clamp(0.75rem, 2vw, 0.88rem);
+      color: var(--muted);
+    }
+
+    .question-card {
+      background: rgba(9, 13, 27, 0.88);
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      padding: clamp(14px, 3vw, 20px);
+      margin-bottom: 16px;
+    }
+
+    .q-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .level-pill {
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+
+    .lvl-سهل { background: rgba(34, 197, 94, 0.16); color: #86efac; }
+    .lvl-متوسط { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+    .lvl-صعب { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+
+    .q-text {
+      font-size: clamp(0.98rem, 2.4vw, 1.08rem);
+      font-weight: 700;
+      margin-bottom: 12px;
+      word-wrap: break-word;
+    }
+
+    .options {
+      display: grid;
+      gap: 9px;
+    }
+
+    .opt-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      min-height: 46px;
+      border-radius: 12px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.03);
+      cursor: pointer;
+      transition: 0.2s ease;
+      font-size: clamp(0.9rem, 2.2vw, 0.98rem);
+    }
+
+    .opt-label input[type="radio"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .opt-label:hover {
+      border-color: var(--primary);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .essay-box {
+      width: 100%;
+      min-height: 96px;
+      border-radius: 12px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      padding: 12px;
+      resize: vertical;
+    }
+
+    .essay-box:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .essay-eval {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      font-size: 0.88rem;
+    }
+
+    .feedback {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      display: none;
+      line-height: 1.7;
+    }
+
+    .feedback.show { display: block; }
+    .feedback.correct { background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.45); color: #dcfce7; }
+    .feedback.wrong { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45); color: #fee2e2; }
+    .feedback.model { background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.45); color: #e0f2fe; }
+
+    .quiz-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 22px;
+    }
+
+    .result-banner {
+      margin-top: 20px;
+      padding: 20px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(99, 102, 241, 0.22));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      display: none;
+      text-align: center;
+    }
+
+    .result-banner.show { display: block; }
+
+    /* FOOTER JOEE */
+    footer.bottom-brand {
+      margin-top: 50px;
+      padding: 38px 0;
+      text-align: center;
+      border-top: 1px solid var(--panel-border);
+      background: rgba(7, 9, 19, 0.88);
+    }
+
+    .footer-joee {
+      font-size: clamp(2rem, 6vw, 3.8rem);
+      font-weight: 900;
+      letter-spacing: 10px;
+      background: linear-gradient(90deg, #38bdf8, #c084fc, #22c55e);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+
+    footer p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* TABLET & MOBILE RESPONSIVENESS */
+    @media (max-width: 768px) {
+      .nav-inner {
+        justify-content: center;
+        text-align: center;
+      }
+
+      .nav-links {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .quiz-stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .hero-actions .btn,
+      .quiz-actions .btn,
+      .pdf-btn-group .btn {
+        width: 100%;
+      }
+
+      .pdf-btn-group {
+        width: 100%;
+      }
+
+      .pdf-note {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        width: 95%;
+      }
+
+      .nav-links a {
+        flex: 1 1 auto;
+        text-align: center;
+        padding: 7px 10px;
+      }
+
+      .quiz-controls {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .essay-eval .tab-btn {
+        flex: 1 1 auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- أول الموقع: JOEE -->
+  <header class="top-brand">
+    <div class="container nav-inner">
+      <div class="joee-logo">JOEE</div>
+      <nav class="nav-links">
+        <a href="#explanation-pdf">1. الشرح PDF</a>
+        <a href="#summary-pdf">2. الملخص PDF</a>
+        <a href="#interactive-quiz">3. الاختبار التفاعلي</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-badge">جامعة بني سويف • كلية علوم الرياضة • تدريب الناشئين</div>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#explanation-pdf">البدء بملف الشرح</a>
+        <a class="btn" href="#summary-pdf">الانتقال للملخص</a>
+        <a class="btn" href="#interactive-quiz">دخول الاختبار التفاعلي</a>
+      </div>
+    </section>
+
+    <!-- أولاً: ملف الشرح PDF كما هو -->
+    <section id="explanation-pdf">
+      <div class="card-3d tilt-card">
+        <div class="section-head">
+          <h2 class="section-title">أولاً: ملف الشرح (PDF)</h2>
+          <span class="section-tag">عرض كما هو</span>
+        </div>
+        <iframe class="pdf-frame" src="كتاب اختياري علوم اساسية_4.pdf" title="ملف الشرح PDF"></iframe>
+        <div class="pdf-note">
+          <span>الملف: <code>كتاب اختياري علوم اساسية_4.pdf</code></span>
+          <div class="pdf-btn-group">
+            <a class="btn" href="كتاب اختياري علوم اساسية_4.pdf" target="_blank" rel="noopener">فتح في نافذة مستقلة</a>
+            <a class="btn btn-primary" href="كتاب اختياري علوم اساسية_4.pdf" download>تحميل ملف الشرح</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ثانياً: ملف الملخص PDF كما هو -->
+    <section id="summary-pdf">
+      <div class="card-3d tilt-card">
+        <div class="section-head">
+          <h2 class="section-title">ثانياً: ملف الملخص (PDF)</h2>
+          <span class="section-tag">عرض كما هو</span>
+        </div>
+        <iframe class="pdf-frame" src="ملخص كتاب اختياري علوم اساسية.pdf" title="ملخص الشرح PDF"></iframe>
+        <div class="pdf-note">
+          <span>الملف: <code>ملخص كتاب اختياري علوم اساسية.pdf</code></span>
+          <div class="pdf-btn-group">
+            <a class="btn" href="ملخص كتاب اختياري علوم اساسية.pdf" target="_blank" rel="noopener">فتح في نافذة مستقلة</a>
+            <a class="btn btn-primary" href="ملخص كتاب اختياري علوم اساسية.pdf" download>تحميل ملف الملخص</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ثالثاً: بنك الأسئلة كاختبار تفاعلي -->
+    <section id="interactive-quiz">
+      <div class="card-3d tilt-card">
+        <div class="section-head">
+          <h2 class="section-title">ثالثاً: الاختبار التفاعلي الشامل (بنك الأسئلة)</h2>
+          <span class="section-tag">90 سؤالاً • تصحيح ودرجة نهائية</span>
+        </div>
+
+        <div class="quiz-controls">
+          <button class="tab-btn active" data-type="all">الكل (90)</button>
+          <button class="tab-btn" data-type="tf">صح وخطأ (30)</button>
+          <button class="tab-btn" data-type="mcq">اختيار من متعدد (30)</button>
+          <button class="tab-btn" data-type="essay">مقالي (30)</button>
+        </div>
+
+        <div class="quiz-stats">
+          <div class="stat-box"><strong id="stat-total">0</strong><span>أسئلة القسم</span></div>
+          <div class="stat-box"><strong id="stat-answered">0</strong><span>تمت الإجابة</span></div>
+          <div class="stat-box"><strong id="stat-score">0</strong><span>الدرجة المكتسبة</span></div>
+          <div class="stat-box"><strong id="stat-percent">0%</strong><span>النسبة المئوية</span></div>
+        </div>
+
+        <div id="questions-container"></div>
+
+        <div class="quiz-actions">
+          <button class="btn btn-primary" id="grade-btn">تصحيح وحساب الدرجة النهائية</button>
+          <button class="btn" id="reset-btn">إعادة تعيين الاختبار</button>
+          <a class="btn" href="كتاب اختياري علوم اساسية بنك اسئله.pdf" download>تحميل PDF بنك الأسئلة الأصلي</a>
+        </div>
+
+        <div class="result-banner" id="result-banner"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- آخر الموقع: JOEE -->
+  <footer class="bottom-brand">
+    <div class="container">
+      <div class="footer-joee">JOEE</div>
+      <p>منصة تدريب الناشئين التفاعلية • جميع الحقوق محفوظة</p>
+    </div>
+  </footer>
+
+  <script>
+    const isMobileOrTouch = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+
+    // 3D Background (Three.js) - Optimized for Mobile & Desktop
+    (function init3D() {
+      const canvas = document.getElementById('bg-canvas');
+      if (!canvas || !window.THREE) return;
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.z = isMobileOrTouch ? 42 : 35;
+
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !isMobileOrTouch });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobileOrTouch ? 1.5 : 2));
+
+      const knotGeo = new THREE.TorusKnotGeometry(9, 2.4, isMobileOrTouch ? 90 : 140, isMobileOrTouch ? 14 : 20);
+      const knotMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.2
+      });
+      const knot = new THREE.Mesh(knotGeo, knotMat);
+      scene.add(knot);
+
+      const count = isMobileOrTouch ? 300 : 700;
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count * 3; i++) {
+        positions[i] = (Math.random() - 0.5) * 110;
+      }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const pMat = new THREE.PointsMaterial({ color: 0x818cf8, size: 0.65, transparent: true, opacity: 0.7 });
+      const particles = new THREE.Points(pGeo, pMat);
+      scene.add(particles);
+
+      const light1 = new THREE.PointLight(0x38bdf8, 2, 120);
+      light1.position.set(20, 20, 30);
+      scene.add(light1);
+
+      const light2 = new THREE.PointLight(0xa855f7, 2, 120);
+      light2.position.set(-25, -15, 20);
+      scene.add(light2);
+
+      let mouseX = 0, mouseY = 0;
+      if (!isMobileOrTouch) {
+        window.addEventListener('mousemove', (e) => {
+          mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+          mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+        });
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        knot.rotation.x += 0.0025;
+        knot.rotation.y += 0.004;
+        particles.rotation.y -= 0.0007;
+        camera.position.x += (mouseX * 6 - camera.position.x) * 0.04;
+        camera.position.y += (-mouseY * 6 - camera.position.y) * 0.04;
+        camera.lookAt(scene.position);
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    })();
+
+    // 3D tilt only on non-touch desktop/laptop devices
+    if (!isMobileOrTouch) {
+      document.querySelectorAll('.tilt-card').forEach(card => {
+        card.addEventListener('mousemove', (e) => {
+          const r = card.getBoundingClientRect();
+          const x = (e.clientX - r.left) / r.width - 0.5;
+          const y = (e.clientY - r.top) / r.height - 0.5;
+          card.style.transform = `perspective(1200px) rotateX(${(-y * 2).toFixed(2)}deg) rotateY(${(x * 2).toFixed(2)}deg)`;
+        });
+        card.addEventListener('mouseleave', () => {
+          card.style.transform = 'perspective(1200px) rotateX(0deg) rotateY(0deg)';
+        });
+      });
+    }
+
+    // BANK OF QUESTIONS (90 Questions)
+    const QUESTIONS = [
+      // 1-30 True/False
+      { id: 1, type: 'tf', level: 'سهل', q: 'يُعد التعلم عملية داخلية غير ظاهرة يُستدل عليها من نتائجها في السلوك أو الأداء.', answer: 'صح', exp: 'لا يمكن ملاحظة التعلم بشكل مباشر لأنه يحدث داخل الفرد، وإنما يستدل عليه من خلال التغيرات شبه الدائمة في السلوك أو الأداء الحركي الناتجة عن الممارسة والخبرة.' },
+      { id: 2, type: 'tf', level: 'سهل', q: 'النضج هو عملية إرادية يقوم بها المتعلم بنشاط معين نتيجة العوامل التعليمية الخارجية.', answer: 'خطأ', exp: 'النضج عملية لا إرادية تحدث تلقائياً نتيجة العوامل الداخلية (الفسيولوجية والتشريحية)، بينما التعلم عملية إدراكية تنتج عن العوامل الخارجية والممارسة.' },
+      { id: 3, type: 'tf', level: 'سهل', q: 'الوضع هو الشكل الذي يتخذه الجسم عند بداية أداء الحركة.', answer: 'صح', exp: 'يُفرق المجال الرياضي بين الوضع (الشكل الابتدائي للجسم قبل الحركة)، والحركة، والتمرين، والمهارة.' },
+      { id: 4, type: 'tf', level: 'سهل', q: 'يُقصد بالتدريب الرياضي عملية تربوية مخططة مبنية على أسس علمية للوصول إلى التكامل في الأداء الرياضي.', answer: 'صح', exp: 'يهدف التدريب الرياضي الحديث إلى إعداد اللاعب بدنياً ومهارياً وخططياً ونفسياً وفق أسس علمية.' },
+      { id: 5, type: 'tf', level: 'سهل', q: 'يقتصر مجال علم التدريب الرياضي على قطاع البطولة (رياضة المستويات العليا) فقط.', answer: 'خطأ', exp: 'يمتد علم التدريب الرياضي ليشمل خمسة مجالات: المدرسية، الجماهيرية، العلاجية، ذوي الهمم، والمستويات العليا.' },
+      { id: 6, type: 'tf', level: 'سهل', q: 'تُعد الرياضة الجماهيرية "الرياضة للجميع" وتهدف أساساً إلى تحقيق البطولات والأرقام القياسية.', answer: 'خطأ', exp: 'تهدف الرياضة الجماهيرية إلى شغل أوقات الفراغ وتحسين الصحة العامة واللياقة والبهجة، وليس تحقيق البطولات.' },
+      { id: 7, type: 'tf', level: 'سهل', q: 'المدرب الرياضي هو المحرك الرئيسي لعمليات التدريب وقيادة المباريات، وشخصية تربوية تؤثر في تنمية اللاعبين.', answer: 'صح', exp: 'تمتد مهام المدرب للتوجيه والإرشاد النفسي والتربوي والتخطيط والتنظيم.' },
+      { id: 8, type: 'tf', level: 'سهل', q: 'يعرّف مفتي إبراهيم (1998) الناشئين بأنهم الصغار من الجنسين الذين تتراوح أعمارهم بين 6 و14 عاماً.', answer: 'صح', exp: 'تشمل هذه الفئة الطفولة المتوسطة والمتأخرة وبداية المراهقة حتى سن 14 سنة.' },
+      { id: 9, type: 'tf', level: 'سهل', q: 'من أهمية الإحماء رفع درجة حرارة الجسم وزيادة معدل التنفس وضربات القلب والوقاية من تمزق العضلات.', answer: 'صح', exp: 'يهيئ الإحماء أجهزة الجسم الداخلية ويحسن عمل الإنزيمات ومعدلات التمثيل الغذائي.' },
+      { id: 10, type: 'tf', level: 'سهل', q: 'القوة العضلية هي قدرة العضلة أو المجموعة العضلية على إنتاج أقصى توتر أو انقباض ضد مقاومة.', answer: 'صح', exp: 'تعد القوة العضلية مصدراً للحركة وأحد المكونات الأساسية للياقة البدنية.' },
+      { id: 11, type: 'tf', level: 'متوسط', q: 'تمتد مرحلة الحركة الأساسية عند جالاهو (1982) من سن 2 إلى 7 سنوات.', answer: 'صح', exp: 'تشمل أساس تعلم النماذج الحركية العامة كالرمي واللقف والجري والوثب.' },
+      { id: 12, type: 'tf', level: 'متوسط', q: 'الطريقة الكلية لتعلم المهارات الحركية تناسب المهارات الصعبة والمركبة التي لا بد من تجزئتها.', answer: 'خطأ', exp: 'الطريقة الجزئية تناسب المهارات الصعبة والمركبة، بينما الكلية تناسب المهارات السهلة أو التي يصعب تجزئتها.' },
+      { id: 13, type: 'tf', level: 'متوسط', q: 'يظهر التحسن في الأداء ضمن "المنحنى الزمني" بزيادة الزمن المسجل لأداء المهارة.', answer: 'خطأ', exp: 'في سباقات العدو والسباحة يدل التحسن على نقص الزمن المسجل وليس زيادته.' },
+      { id: 14, type: 'tf', level: 'متوسط', q: 'يتصف "المدرب المتسلق" بالرغبة في التجديد والبحث العلمي والاطلاع المستمر على أحدث أساليب التدريب.', answer: 'خطأ', exp: 'هذه صفات المدرب الطموح أو الحديث؛ أما المتسلق فيسعى للوصول السريع دون جهد وبطرق ملتوية.' },
+      { id: 15, type: 'tf', level: 'متوسط', q: 'يحتاج الطفل في سن السادسة في المتوسط إلى 38 لتر هواء للحصول على لتر واحد من الأكسجين مقارنة بـ 28 لتر للبالغ.', answer: 'صح', exp: 'الأطفال لا يتنفسون ببطء وعمق مثل الكبار، لذا يحتاج جسم الصغير لجهد أكبر لإمداد العضلات بالأكسجين.' },
+      { id: 16, type: 'tf', level: 'متوسط', q: 'المدة المناسبة لحدوث التكيف لدى الناشئين تتراوح ما بين 10 إلى 15 يوماً.', answer: 'صح', exp: 'يتطلب ذلك تكراراً منتظماً للأحمال مع راحة مناسبة (3 إلى 6 وحدات أسبوعياً).' },
+      { id: 17, type: 'tf', level: 'متوسط', q: 'تتراوح نسبة شدة الحمل المتوسط في التدريب ما بين 50% إلى 75% من أقصى ما يستطيع الناشئ تحمله.', answer: 'صح', exp: 'والتكرارات المناسبة له تتراوح بين 10 و15 مرة.' },
+      { id: 18, type: 'tf', level: 'متوسط', q: 'يُقصد بـ "الحمل الداخلي" جميع التمرينات التي يؤديها اللاعبون في الملعب.', answer: 'خطأ', exp: 'التمرينات المؤداة تمثل الحمل الخارجي، أما الحمل الداخلي فهو انعكاس أثره على أجهزة الجسم.' },
+      { id: 19, type: 'tf', level: 'متوسط', q: 'يُعد الانتقاء الرياضي عملية ثابتة تتوقف عند مرحلة الاختبارات الأولية فقط.', answer: 'خطأ', exp: 'الانتقاء عملية ديناميكية مستمرة طويلة الأمد تمر بثلاث مراحل: مبدئي، خاص، وتأهيلي.' },
+      { id: 20, type: 'tf', level: 'متوسط', q: 'تعد الراحة الإيجابية أفضل من الراحة السلبية في التخلص من فضلات التمثيل الغذائي والعودة للحالة الطبيعية.', answer: 'صح', exp: 'تساعد التهدئة والراحة الإيجابية على تسريع التخلص من حامض اللاكتيك.' },
+      { id: 21, type: 'tf', level: 'صعب', q: 'في منحنيات الزيادة الإيجابية يكون التحسن سريعاً وكبيراً في البداية ثم يبطئ في الفترات التالية.', answer: 'خطأ', exp: 'هذا وصف منحنيات الزيادة السلبية؛ أما الإيجابية فيكون التحسن بطيئاً في البداية ثم يتسارع لاحقاً.' },
+      { id: 22, type: 'tf', level: 'صعب', q: '"الحد الدافعي" في هضبة التعلم يشير إلى توقف مستوى الفرد بسبب الوصول للحد الفسيولوجي الوراثي المطلق.', answer: 'خطأ', exp: 'الحد الدافعي هو التوقف لعوامل الدافعية، أما الحد الفسيولوجي فهو أقصى قدرة موروثة.' },
+      { id: 23, type: 'tf', level: 'صعب', q: 'تحدد الصفات الوراثية نحو 25% من التدريب الهوائي والتحمل، بينما تتأثر الـ 75% الأخرى بالبيئة والتدريب.', answer: 'صح', exp: 'وفق ما ورد في الكتاب، تحدد الوراثة 25% والتريب والبيئة يؤثران في النسبة الكبرى (75%).' },
+      { id: 24, type: 'tf', level: 'صعب', q: 'أفضل وقت لتكرار الحمل التدريبي هو عندما يصل معدل نبض اللاعب إلى 180 نبضة في الدقيقة.', answer: 'خطأ', exp: 'أفضل وقت لتكرار الحمل بعد الاستشفاء الجزئي هو عندما ينخفض النبض إلى 120 نبضة/ق.' },
+      { id: 25, type: 'tf', level: 'صعب', q: 'في "معادلة كارفونين" يُحسب احتياطي نبضات القلب بطرح نبض الراحة من أقصى معدل للنبض.', answer: 'صح', exp: 'الاحتياطي = (220 - العمر) - نبض الراحة.' },
+      { id: 26, type: 'tf', level: 'صعب', q: 'يُعد الأداء في حالة الإجهاد مطلوباً لتطوير مستوى الناشئين، بينما الأداء في حالة التعب غير مطلوب.', answer: 'خطأ', exp: 'العكس صحيح: الأداء في حالة التعب مطلوب لإحداث التكيف، أما الإجهاد فغير مطلوب.' },
+      { id: 27, type: 'tf', level: 'صعب', q: 'عند الانتقال من عمر 11 إلى 15 سنة تبدأ خصوصية التدريب في التغلب تدريجياً على شمولية التدريب.', answer: 'صح', exp: 'تتساوى الشمولية والخصوصية عند سن 11 تقريباً ثم تغلب الخصوصية بعد ذلك.' },
+      { id: 28, type: 'tf', level: 'صعب', q: 'الانقباض العضلي المركزي (التقصير) يحدث عندما تكون المقاومة الخارجية أكبر من القوة التي تنتجها العضلة.', answer: 'خطأ', exp: 'يحدث الانقباض اللامركزي (بالتطويل) عندما تزيد المقاومة، أما المركزي فحين تتغلب قوة العضلة.' },
+      { id: 29, type: 'tf', level: 'صعب', q: 'كلما قل وزن الجسم وزادت القوة العضلية المطلقة، زادت القوة العضلية النسبية للاعب.', answer: 'صح', exp: 'القوة النسبية = القوة المطلقة ÷ وزن الجسم.' },
+      { id: 30, type: 'tf', level: 'صعب', q: 'تزيد القوة المطلقة للرجل عن المرأة بنسبة تتراوح ما بين 30 إلى 40% تقريباً بسبب زيادة الكتلة العضلية وهرمون التستوستيرون.', answer: 'صح', exp: 'يرتبط ذلك بكبر المقطع العرضي للعضلات وهرمون التستوستيرون.' },
+
+      // 31-60 MCQ
+      { id: 31, type: 'mcq', level: 'سهل', q: 'تكرار التمرين بتقنين معين تبعاً للسن والمستوى البدني والمهاري يُعرف بـ:', options: ['الوضع', 'الحركة', 'التدريب', 'المهارة'], answer: 'التدريب', exp: 'التدريب تكرار مقنن للتمرينات وفق أسس علمية والمرحلة السنية.' },
+      { id: 32, type: 'mcq', level: 'سهل', q: 'من المبادئ الأساسية للتعلم الحركي والتي تتضمن استخدام الأفلام والصور والشرح اللفظي:', options: ['مبدأ الفروق الفردية', 'مبدأ الوسائل المعينة', 'مبدأ التدرج', 'مبدأ الإتقان'], answer: 'مبدأ الوسائل المعينة', exp: 'تشمل الوسائل المعينة بصرية (نماذج، صور، فيديو) وسمعية (شرح، وصف).' },
+      { id: 33, type: 'mcq', level: 'سهل', q: 'يشير مصطلح Training في أصله اللاتيني القديم إلى:', options: ['القتال العسكري', 'إعداد الجواد للجري في السباق', 'السباحة الحرة', 'الفوز بالمباراة'], answer: 'إعداد الجواد للجري في السباق', exp: 'تطور المصطلح لاحقاً ليحمل معنى "درب - هذب".' },
+      { id: 34, type: 'mcq', level: 'سهل', q: 'أي من التالي يُعد من أشكال الرياضة المدرسية الأساسية؟', options: ['الرياضة العلاجية', 'النشاط الصباحي ودرس التربية الرياضية', 'الاحتراف الدولي', 'الأولمبياد الخاص'], answer: 'النشاط الصباحي ودرس التربية الرياضية', exp: 'تشمل أيضاً النشاط الداخلي والخارجي والثقافة الرياضية.' },
+      { id: 35, type: 'mcq', level: 'سهل', q: 'يُطلق على الناشئين الذين تقل أعمارهم عن 12 سنة في تصنيف رياضة المستويات العليا اسم:', options: ['ناشئين (أ)', 'البراعم', 'ناشئين (ب)', 'متقدمين (أ)'], answer: 'البراعم', exp: 'البراعم أقل من 12 سنة، ناشئون (أ) أقل من 16، ناشئون (ب) أقل من 18.' },
+      { id: 36, type: 'mcq', level: 'سهل', q: 'أي مما يلي ليس من مكونات حمل التدريب الرئيسية؟', options: ['الشدة', 'الحجم', 'فترات الراحة البينية (الكثافة)', 'التغذية'], answer: 'التغذية', exp: 'مكونات الحمل الثلاثة هي: الشدة، الحجم، والكثافة.' },
+      { id: 37, type: 'mcq', level: 'سهل', q: 'المرحلة التي يبدأ فيها الناشئ بتعلم المهارة الرياضية والتعرف عليها لأول مرة تُسمى عند شميدت:', options: ['مرحلة آلية الحركة', 'مرحلة التعرف على المهارة', 'مرحلة الثبات', 'مرحلة الإجهاد'], answer: 'مرحلة التعرف على المهارة', exp: 'مراحل شميدت: التعرف على المهارة، أداء الحركة، آلية الحركة.' },
+      { id: 38, type: 'mcq', level: 'سهل', q: 'تهدف المرحلة الأولى من مراحل الانتقاء الرياضي (الانتقاء المبدئي) أساساً إلى:', options: ['المشاركة في الأولمبياد', 'تحديد الحالة الصحية والكشف المبدئي عن الصفات البدنية', 'توزيع الجوائز', 'وضع خطط اللعب'], answer: 'تحديد الحالة الصحية والكشف المبدئي عن الصفات البدنية', exp: 'تستبعد هذه المرحلة من لا تؤهلهم الفحوص الطبية.' },
+      { id: 39, type: 'mcq', level: 'سهل', q: 'تمتد مرحلة الطفولة المتوسطة حسب تقسيم الكتاب من سن:', options: ['2-5 سنوات', '6-9 سنوات', '10-12 سنة', '13-15 سنة'], answer: '6-9 سنوات', exp: 'المتأخرة 10-12، المراهقة المبكرة 13-15، المتأخرة 16-18.' },
+      { id: 40, type: 'mcq', level: 'سهل', q: 'أي من العناصر التالية يُعد من مكونات اللياقة البدنية التي تعني أداء العمل العضلي لفترة طويلة ضد مقاومة؟', options: ['المرونة', 'التحمل العضلي', 'الرشاقة', 'التوازن'], answer: 'التحمل العضلي', exp: 'يُسمى أيضاً الجلد العضلي أو تحمل القوة.' },
+      { id: 41, type: 'mcq', level: 'متوسط', q: 'تسمى الطريقة التي تُعلّم فيها المهارة ككل بصورة مبسطة ثم تُعلّم الأجزاء الصعبة منفصلة:', options: ['الجزئية', 'الكلية', 'الكلية الجزئية', 'التكرارية'], answer: 'الكلية الجزئية', exp: 'تجمع بين مميزات الكلية والجزئية وتتلافى عيوبهما.' },
+      { id: 42, type: 'mcq', level: 'متوسط', q: 'أي نوع من المدربين يتميز بالواقعية وعدم الغرور وتوظيف إمكانات الهيئة وقدرات لاعبيه؟', options: ['المدرب الحائر', 'المدرب الواقعي', 'المدرب الطواف', 'المدرب المتسلق'], answer: 'المدرب الواقعي', exp: 'يوظف إمكاناته وإمكانات لاعبيه بجدية وواقعية.' },
+      { id: 43, type: 'mcq', level: 'متوسط', q: 'تبلغ نسبة الشدة في طريقة التدريب الفتري منخفض الشدة:', options: ['25-50%', '60-80%', '85-95%', '95-100%'], answer: '60-80%', exp: 'الفتري مرتفع الشدة 75-90%، والتكراري 90-100%.' },
+      { id: 44, type: 'mcq', level: 'متوسط', q: 'أهم فترات تطور صفة السرعة لدى الناشئين تكون في عمر:', options: ['6-7 سنوات', '8-10 سنوات', '13-16 سنة', '18-21 سنة'], answer: '8-10 سنوات', exp: 'لتطور المواد المورفولوجية التكوينية للجهازين العصبي والعضلي.' },
+      { id: 45, type: 'mcq', level: 'متوسط', q: 'يُقصد بمؤشر كتلة الجسم (BMI) الطبيعي والمناسب للوزن القيمة المحصورة بين:', options: ['15-18', '20-25', '26-30', '31-35'], answer: '20-25', exp: 'فوق 25-30 زيادة وزن، 30-35 مفرطة، فوق 35 خطيرة.' },
+      { id: 46, type: 'mcq', level: 'متوسط', q: 'تستغرق خطة الإعداد الأوليمبي أو للبطولات العالمية عادةً فترة زمنية قدرها:', options: ['سنة واحدة', 'سنتان', 'أربع سنوات', 'عشر سنوات'], answer: 'أربع سنوات', exp: 'تُقسم إلى خطط سنوية مرحلية.' },
+      { id: 47, type: 'mcq', level: 'متوسط', q: 'أي من الأسس التالية يُعد من "المبادئ الأساسية للانتقاء الرياضي"؟', options: ['التوقف بعد الاختبار الأول', 'الاقتصار على الجانب البدني', 'استمرارية القياس والتشخيص', 'تجاهل الفروق الفردية'], answer: 'استمرارية القياس والتشخيص', exp: 'الانتقاء مستمر وشامل لجميع الجوانب.' },
+      { id: 48, type: 'mcq', level: 'متوسط', q: 'من الأسباب النفسية التي تدل على إصابة اللاعب بالحمل الزائد:', options: ['زيادة الحماس والدافعية', 'سهولة الاستثارة والميل للشجار', 'الاستقرار الداخلي', 'تقبل النقد بصدر رحب'], answer: 'سهولة الاستثارة والميل للشجار', exp: 'يصاحبها هبوط الروح المعنوية وزيادة الحساسية للنقد.' },
+      { id: 49, type: 'mcq', level: 'متوسط', q: 'يحدث الانقباض العضلي الثابت (الأيزومتري) عندما:', options: ['تقصر العضلة', 'تطول العضلة', 'تنقبض العضلة دون تغير في طولها', 'تتبدل بسرعة بين التطويل والتقصير'], answer: 'تنقبض العضلة دون تغير في طولها', exp: 'مثل دفع الحائط دون حركة ملحوظة في المفصل.' },
+      { id: 50, type: 'mcq', level: 'متوسط', q: 'تتكون القدرة العضلية (القوة المميزة بالسرعة) من حاصل دمج كل من:', options: ['المرونة والتحمل', 'القوة والسرعة', 'الدقة والتوازن', 'التوافق والرشاقة'], answer: 'القوة والسرعة', exp: 'هي المظهر السريع للقوة العضلية.' },
+      { id: 51, type: 'mcq', level: 'صعب', q: 'في مراحل التعلم الحركي عند مينل (Meinel)، تُسمى المرحلة الثانية التي تختفي فيها الحركات الزائدة بـ:', options: ['اكتساب التوافق الأولي', 'اكتساب التوافق الجيد (التطبيقية)', 'إتقان وتثبيت المهارة', 'الحركة المنعكسة'], answer: 'اكتساب التوافق الجيد (التطبيقية)', exp: 'يصبح الأداء أكثر انسيابية واقتصادية في الجهد.' },
+      { id: 52, type: 'mcq', level: 'صعب', q: 'وفقاً لمعادلة كارفونين، فإن النبض المستهدف لرياضي عمره 20 عاماً ونبض راحته 60 ن/ق عند شدة 70% يساوي:', options: ['140 ن/ق', '150 ن/ق', '158 ن/ق', '170 ن/ق'], answer: '158 ن/ق', exp: 'أقصى نبض = 200، الاحتياطي = 140، المستهدف = 60 + (0.70 × 140) = 158 ن/ق.' },
+      { id: 53, type: 'mcq', level: 'صعب', q: 'يُحسب التنبؤ بطول اللاعب الناشئ وراثياً طبقاً للمعادلة الواردة في الكتاب:', options: ['(طول الأب + طول الأم × 1.08) ÷ 2', '(طول الأب + طول الأم) ÷ 2', 'طول الأب × 1.5', '(طول الأب - طول الأم) × 1.08'], answer: '(طول الأب + طول الأم × 1.08) ÷ 2', exp: 'تُستخدم هذه المعادلة في المحددات البيولوجية للتنبؤ بالطول.' },
+      { id: 54, type: 'mcq', level: 'صعب', q: 'نظام الطاقة اللاهوائي اللاكتيكي يعمل بمسافة وشدة واستمرارية مثالية تقدر بـ:', options: ['20-80 م / حتى 10 ث / 100%', '80-800 م / 10-90 ث / 90%', '3 كم فأكثر / فوق 1.5 د / 50-70%', '10 م / 3 ث / 60%'], answer: '80-800 م / 10-90 ث / 90%', exp: 'الفوسفاتي حتى 10 ث، اللاكتيكي 10-90 ث، الهوائي فوق 1.5 د.' },
+      { id: 55, type: 'mcq', level: 'صعب', q: 'الترتيب الصحيح لعناصر الوحدة البدنية داخل الجرعة التدريبية هو:', options: ['التحمل - القوة - السرعة', 'السرعة - القوة - التحمل', 'القوة - التحمل - السرعة', 'التحمل - السرعة - القوة'], answer: 'السرعة - القوة - التحمل', exp: 'تبدأ الوحدة بالسرعة لحاجتها لعمل عصبي كبير دون إجهاد.' },
+      { id: 56, type: 'mcq', level: 'صعب', q: 'في دورة الحمل الفترية ذات التشكيل (3 : 1) ينخفض الحمل في أسبوع الاستشفاء بنسبة:', options: ['5-10%', '15-20%', '30-50%', '70-90%'], answer: '30-50%', exp: 'ينخفض الحمل 30-50% من متوسط الأسابيع السابقة.' },
+      { id: 57, type: 'mcq', level: 'صعب', q: 'نظرية التنويع التي تعتمد على التدرج من أوزان قليلة بحجم كبير إلى أحمال ثقيلة بحجم صغير وشدة عالية هي:', options: ['الجدولة المتموجة', 'الجدولة الخطية (Linear Periodization)', 'التدريب الدائري', 'التدريب المستمر'], answer: 'الجدولة الخطية (Linear Periodization)', exp: 'بينما المتموجة تنوّع بين الحجم والشدة كل أسبوعين أو ثلاثة.' },
+      { id: 58, type: 'mcq', level: 'صعب', q: 'نوع الانقباض العضلي الذي يسمح بأداء الحركة بسرعة ثابتة وعزل المجموعات العضلية الضعيفة هو:', options: ['الأيزومتري', 'الأيزوتونيك', 'البليومتري', 'الأيزوكينتيك (Isokinetic)'], answer: 'الأيزوكينتيك (Isokinetic)', exp: 'يتم بأجهزة خاصة تعطي مقاومة قصوى متكافئة بسرعة ثابتة.' },
+      { id: 59, type: 'mcq', level: 'صعب', q: 'في اختبار "الاستكشاف" لتقييم مستوى الناشئين قبل بدء الموسم، تُعطى درجة (7-8) على المقياس المقترح للمستوى:', options: ['ضعيف', 'متوسط', 'جيد', 'ممتاز'], answer: 'جيد', exp: 'المقياس: 1-2 ضعيف، 3-4 متوسط، 5-6 أقل/مقبول، 7-8 جيد، 9-10 ممتاز.' },
+      { id: 60, type: 'mcq', level: 'صعب', q: 'المرحلة التي يظهر فيها انخفاض مؤقت في التوازن والتوافق وفقدان للمرونة نتيجة طفرة النمو هي:', options: ['الطفولة المتوسطة', 'الطفولة المتأخرة', 'المراهقة المبكرة (13-15 سنة)', 'المراهقة المتأخرة'], answer: 'المراهقة المبكرة (13-15 سنة)', exp: 'بسبب سرعة نمو الطول والأطراف قبل تكيف الجهاز العصبي والعضلي.' },
+
+      // 61-90 Essay
+      { id: 61, type: 'essay', level: 'سهل', q: 'عرّف التعلم الحركي كما أورده مفتي إبراهيم (1999).', model: 'مجموعة من العمليات التي تحدث من خلال التمرينات أو الخبرات وتؤدي إلى تغير ثابت في قدرات ومهارة الأداء؛ كما أنه تغير في السلوك الحركي ناتج عن التدريب أو الممارسة وليس النضج أو التعب أو المنشطات.' },
+      { id: 62, type: 'essay', level: 'سهل', q: 'اذكر الفرق بين "الوضع" و"الحركة" و"التمرين" و"المهارة" في المجال الرياضي.', model: 'الوضع: شكل الجسم عند بداية الأداء. الحركة: النشاط الذي يؤديه الجسم. التمرين: تكرار الحركة أو مجموعة حركات. المهارة: كفاءة الفرد في الأداء الحركي.' },
+      { id: 63, type: 'essay', level: 'سهل', q: 'عدد اتجاهات هدف التدريب الرياضي الثلاثة.', model: '1) اللياقة الصحية (المستوى العام). 2) البطولة (المستويات العليا). 3) العلاج الطبيعي (المستوى العلاجي).' },
+      { id: 64, type: 'essay', level: 'سهل', q: 'اذكر واجبات التدريب الرياضي الرئيسية الثلاثة.', model: '1) الواجب التربوي. 2) الواجب التعليمي. 3) الواجب التنموي.' },
+      { id: 65, type: 'essay', level: 'سهل', q: 'ما هي مجالات علم التدريب الرياضي الخمسة؟', model: '1) المدرسية. 2) الجماهيرية. 3) العلاجية. 4) رياضة ذوي الهمم. 5) المستويات العليا.' },
+      { id: 66, type: 'essay', level: 'سهل', q: 'اذكر خمساً من صفات المدرب الرياضي الحديث.', model: 'حسن المظهر، الصحة الجيدة، القدرة على القيادة، الثقافة التدريبية، الأمانة والعدل والثبات الانفعالي.' },
+      { id: 67, type: 'essay', level: 'سهل', q: 'عرّف الانتقاء الرياضي واذكر هدفين من أهدافه.', model: 'اختيار أفضل اللاعبين الصغار ذوي الاستعدادات المناسبة للنشاط. أهدافه: الاكتشاف المبكر للموهوبين، والاقتصاد في الوقت والجهد والمال.' },
+      { id: 68, type: 'essay', level: 'سهل', q: 'ما هي عناصر التخطيط الخمسة الأساسية؟', model: 'الأهداف، السياسات، الإجراءات، الإمكانيات، والبرامج.' },
+      { id: 69, type: 'essay', level: 'سهل', q: 'اذكر أربعة من مكونات (عناصر) اللياقة البدنية.', model: 'القوة العضلية، التحمل العضلي، التحمل الدوري التنفسي، المرونة، الرشاقة، السرعة، التوافق، الدقة، التوازن.' },
+      { id: 70, type: 'essay', level: 'سهل', q: 'ما أهمية إجراء تمرينات التهدئة في نهاية الوحدة التدريبية؟', model: 'تقليل معدلات وظائف الجسم تدريجياً وتسريع التخلص من مخلفات التمثيل الغذائي مثل حامض اللاكتيك.' },
+      { id: 71, type: 'essay', level: 'متوسط', q: 'قارن في نقاط محددة بين "التعلم" و"النضج".', model: 'التعلم: إرادي إدراكي ناتج عن عوامل خارجية وممارسة. النضج: لا إرادي تلقائي ناتج عن عوامل داخلية فسيولوجية وتشريحية.' },
+      { id: 72, type: 'essay', level: 'متوسط', q: 'اشرح مراحل النمو الحركي الأربع كما حددها جالاهو (1982).', model: '1) الحركة المنعكسة (الجنين - عام). 2) البدائية (1-2 سنة). 3) الأساسية (2-7 سنوات). 4) المرتبطة بالرياضة (7 سنوات فأكثر).' },
+      { id: 73, type: 'essay', level: 'متوسط', q: 'اذكر أنواع منحنيات التعلم الحركي الثلاثة واشرح واحداً منها.', model: 'منحنى النجاح، منحنى الخطأ، والمنحنى الزمني. مثال: منحنى الخطأ يسجل تناقص الأخطاء مع تحسن التوافق.' },
+      { id: 74, type: 'essay', level: 'متوسط', q: 'ما المقصود بـ "ظاهرة هضبة التعلم"؟ واذكر ثلاثة من أسباب حدوثها.', model: 'فترة توقف مؤقت للتقدم يظهر كخط أفقي رغم استمرار التدريب. أسبابها: التعلم الخاطئ، التدرج السريع، التعب أو ضعف الدافعية.' },
+      { id: 75, type: 'essay', level: 'متوسط', q: 'وضح الفرق بين المدرب "المجتهد"، "الطموح"، و"الحديث".', model: 'المجتهد: يشارك في الدورات. الطموح: يركز على البحث والتقييم المستمر. الحديث: كثير الاطلاع واللغات ومواكبة الدوريات العالمية.' },
+      { id: 76, type: 'essay', level: 'متوسط', q: 'اذكر أنواع الأهداف التعليمية الستة للبرامج التدريبية للناشئين.', model: 'مهارية، اللياقة البدنية والكفاءة الحركية، خططية، نفسية، معرفية، ومعنوية وأخلاقية.' },
+      { id: 77, type: 'essay', level: 'متوسط', q: 'اشرح مراحل الانتقاء الرياضي الثلاث (الاتجاه الثاني).', model: '1) المبدئي (فحص طبي وكشف أولي). 2) الخاص (توجيه بعد 1-4 سنوات). 3) التأهيلي (اختيار النخبة للمستويات العليا).' },
+      { id: 78, type: 'essay', level: 'متوسط', q: 'اذكر العوامل الأساسية والعوامل الثانوية المؤثرة في النمو الإنساني.', model: 'الأساسية: الوراثة، البيئة، الهرمونات، الغذاء، النضج، التعلم. الثانوية: أعمار الوالدين، الأمراض، الانفعالات، الولادة المبتسرة، الهواء والشمس.' },
+      { id: 79, type: 'essay', level: 'متوسط', q: 'ما الفرق بين اللياقة البدنية العامة واللياقة البدنية الخاصة؟', model: 'العامة: كفاءة شاملة ومتزنة لمواجهة متطلبات الحياة. الخاصة: كفاءة تبرز عناصر محددة تتفق مع طبيعة رياضة معينة.' },
+      { id: 80, type: 'essay', level: 'متوسط', q: 'اذكر ثلاثاً من الطرق المستخدمة لتقييم مستوى الناشئين قبل بدء الموسم الرياضي.', model: 'الاستكشاف بالملاحظة المنظمة، دراسة السجلات التراكمية، والاختبارات والمقاييس العلمية.' },
+      { id: 81, type: 'essay', level: 'صعب', q: 'اشرح الخطوات الخمس التي نقلها علاوي (1986) عن هاره لإتقان المهارة الحركية وتثبيتها.', model: 'إتقان تحت ظروف سهلة، زيادة السرعة ثم القوة، تغيير العوامل المحيطة، ظروف تشبه المباريات، ومنافسات تجريبية.' },
+      { id: 82, type: 'essay', level: 'صعب', q: 'وضح مفهوم "الاستجابة الفردية للتدريب" واشرح أربعة من أسبابها وفقاً لواين ويستكوت.', model: 'تفرد الرياضي في الاستجابة للحمل. أسبابها: النضج، الوراثة، البيئة، التغذية/النوم/الدوافع.' },
+      { id: 83, type: 'essay', level: 'صعب', q: 'اشرح طرق التحكم في درجة حمل التدريب المقدمة للناشئين من خلال مكونات الحمل الثلاثة.', model: 'الشدة (السرعة/المقاومة/الصعوبة)، الحجم (الزمن/التكرارات)، والكثافة (الراحة البينية).' },
+      { id: 84, type: 'essay', level: 'صعب', q: 'اكتب معادلة كارفونين، ثم احسب النبض المستهدف لرياضي عمره 25 سنة ونبض راحته 65 ن/ق عند شدة 80%.', model: 'أقصى نبض = 195، الاحتياطي = 130، المستهدف = 65 + (0.80 × 130) = 169 ن/ق.' },
+      { id: 85, type: 'essay', level: 'صعب', q: 'قارن بين درجات حمل التدريب (الأقصى، الأقل من الأقصى، المتوسط، الخفيف، والراحة الإيجابية) من حيث الشدة والتكرار.', model: 'الأقصى (90-100%، 1-5)، الأقل من الأقصى (75-95%، 6-10)، المتوسط (50-75%، 10-15)، الخفيف (35-50%، 15-20)، الراحة الإيجابية (<35%، 20-30).' },
+      { id: 86, type: 'essay', level: 'صعب', q: 'ما هي المحددات الرئيسية الثلاثة لعملية الانتقاء الرياضي؟ مع توضيح عناصر المحددات البيولوجية.', model: 'بيولوجية، نفسية، حركية ومعرفية. البيولوجية: الوراثة، مراحل النمو، العمر الزمني والبيولوجي، المقاييس، الصفات البدنية والوظيفية.' },
+      { id: 87, type: 'essay', level: 'صعب', q: 'اذكر دور المدرب الرياضي في التعامل مع ظاهرة الحمل الزائد من حيث التعرف عليه وعلاجه.', model: 'التعرف: معايشة اللاعب، السجلات، الرصد الذاتي (النبض/الوزن). العلاج: راحة كافية، إيقاف مؤقت، ومعالجة الأسباب.' },
+      { id: 88, type: 'essay', level: 'صعب', q: 'اشرح أثر النضج البيولوجي المبكر والمتأخر على أداء الناشئين وكيف يجب أن يتعامل المدرب معهما.', model: 'المبكر يتفوق مؤقتاً ثم يلحق المتأخرون؛ لذا يجب التصنيف وفق العمر البيولوجي وحجم الجسم لا الزمني فقط.' },
+      { id: 89, type: 'essay', level: 'صعب', q: 'قارن بين أنواع القوة العضلية الثلاثة (القصوى، المميزة بالسرعة، تحمل القوة) من حيث الألياف والسرعة والزمن.', model: 'القصوى: أكبر عدد ألياف، بطيء/ثابت، 1-15 ث. المميزة بالسرعة: كبير جداً، أسرع ما يمكن، جزء من ثانية إلى ثانية. تحمل القوة: قليل، متوسط، 45 ث إلى دقائق.' },
+      { id: 90, type: 'essay', level: 'صعب', q: 'اشرح أنواع الانقباض العضلي المتحرك الأربعة مع ذكر مثال لكل نوع.', model: 'اللامركزي (النزول بالثقل ببطء)، المركزي (السحب على العقلة)، البليومتري (الهبوط متبوع بالوثب)، والأيزوكينتيك (أجهزة مقاومة بسرعة ثابتة).' }
+    ];
+
+    let currentType = 'all';
+    const userAnswers = {};
+    const essaySelfScores = {};
+
+    const container = document.getElementById('questions-container');
+    const resultBanner = document.getElementById('result-banner');
+
+    function getFilteredQuestions() {
+      if (currentType === 'all') return QUESTIONS;
+      return QUESTIONS.filter(q => q.type === currentType);
+    }
+
+    function updateStats(graded = false) {
+      const list = getFilteredQuestions();
+      const answeredCount = list.filter(q => {
+        if (q.type === 'essay') return (userAnswers[q.id] || '').trim().length > 0 || essaySelfScores[q.id] !== undefined;
+        return userAnswers[q.id] !== undefined;
+      }).length;
+
+      let score = 0;
+      list.forEach(q => {
+        if (q.type === 'essay') {
+          score += essaySelfScores[q.id] || 0;
+        } else if (graded && userAnswers[q.id] === q.answer) {
+          score += 1;
+        }
+      });
+
+      const pct = list.length ? Math.round((score / list.length) * 100) : 0;
+      document.getElementById('stat-total').textContent = list.length;
+      document.getElementById('stat-answered').textContent = answeredCount;
+      document.getElementById('stat-score').textContent = `${score} / ${list.length}`;
+      document.getElementById('stat-percent').textContent = `${pct}%`;
+    }
+
+    function renderQuestions(graded = false) {
+      const list = getFilteredQuestions();
+      container.innerHTML = '';
+
+      list.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'question-card';
+
+        const typeLabel = item.type === 'tf' ? 'صح / خطأ' : item.type === 'mcq' ? 'اختيار من متعدد' : 'مقالي';
+        let bodyHtml = '';
+
+        if (item.type === 'tf' || item.type === 'mcq') {
+          const opts = item.type === 'tf' ? ['صح', 'خطأ'] : item.options;
+          bodyHtml = `<div class="options">` + opts.map(opt => {
+            const checked = userAnswers[item.id] === opt ? 'checked' : '';
+            return `
+              <label class="opt-label">
+                <input type="radio" name="q_${item.id}" value="${opt}" ${checked} onchange="onSelectAnswer(${item.id}, this.value)">
+                <span>${opt}</span>
+              </label>
+            `;
+          }).join('') + `</div>`;
+        } else {
+          const val = userAnswers[item.id] || '';
+          const selfVal = essaySelfScores[item.id] ?? '';
+          bodyHtml = `
+            <textarea class="essay-box" placeholder="اكتب إجابتك هنا للمقارنة مع الإجابة النموذجية..." oninput="onEssayInput(${item.id}, this.value)">${val}</textarea>
+            <div class="essay-eval">
+              <span>تقييمك الذاتي:</span>
+              <button class="tab-btn ${selfVal === 1 ? 'active' : ''}" onclick="setEssayScore(${item.id}, 1)">مطابقة (1)</button>
+              <button class="tab-btn ${selfVal === 0.5 ? 'active' : ''}" onclick="setEssayScore(${item.id}, 0.5)">جزئية (0.5)</button>
+              <button class="tab-btn ${selfVal === 0 ? 'active' : ''}" onclick="setEssayScore(${item.id}, 0)">غير مطابقة (0)</button>
+            </div>
+          `;
+        }
+
+        let fbClass = 'feedback';
+        let fbText = '';
+        if (graded) {
+          if (item.type === 'essay') {
+            fbClass += ' show model';
+            fbText = `<strong>الإجابة النموذجية:</strong> ${item.model}`;
+          } else {
+            const isCorrect = userAnswers[item.id] === item.answer;
+            fbClass += ` show ${isCorrect ? 'correct' : 'wrong'}`;
+            fbText = `<strong>${isCorrect ? 'إجابة صحيحة ✓' : 'إجابة خاطئة ✗'}</strong> — الإجابة الصحيحة: <strong>${item.answer}</strong> | الشرح: ${item.exp}`;
+          }
+        }
+
+        card.innerHTML = `
+          <div class="q-meta">
+            <span>سؤال رقم (${item.id}) • ${typeLabel}</span>
+            <span class="level-pill lvl-${item.level}">${item.level}</span>
+          </div>
+          <div class="q-text">${idx + 1}. ${item.q}</div>
+          ${bodyHtml}
+          <div class="${fbClass}">${fbText}</div>
+        `;
+        container.appendChild(card);
+      });
+
+      updateStats(graded);
+    }
+
+    window.onSelectAnswer = (id, val) => {
+      userAnswers[id] = val;
+      updateStats(false);
+    };
+
+    window.onEssayInput = (id, val) => {
+      userAnswers[id] = val;
+      updateStats(false);
+    };
+
+    window.setEssayScore = (id, score) => {
+      essaySelfScores[id] = score;
+      renderQuestions(true);
+    };
+
+    document.querySelectorAll('.tab-btn[data-type]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn[data-type]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentType = btn.dataset.type;
+        resultBanner.classList.remove('show');
+        renderQuestions(false);
+      });
+    });
+
+    document.getElementById('grade-btn').addEventListener('click', () => {
+      renderQuestions(true);
+      const list = getFilteredQuestions();
+      let totalScore = 0;
+      list.forEach(q => {
+        if (q.type === 'essay') totalScore += essaySelfScores[q.id] || 0;
+        else if (userAnswers[q.id] === q.answer) totalScore += 1;
+      });
+      const pct = ((totalScore / list.length) * 100).toFixed(1);
+      const grade = pct >= 85 ? 'ممتاز' : pct >= 75 ? 'جيد جداً' : pct >= 65 ? 'جيد' : pct >= 50 ? 'مقبول' : 'يحتاج مراجعة';
+
+      resultBanner.innerHTML = `
+        <h3>النتيجة النهائية</h3>
+        <p>الدرجة: <strong>${totalScore}</strong> من <strong>${list.length}</strong> (${pct}%) — التقدير: <strong>${grade}</strong></p>
+      `;
+      resultBanner.classList.add('show');
+      resultBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      Object.keys(userAnswers).forEach(k => delete userAnswers[k]);
+      Object.keys(essaySelfScores).forEach(k => delete essaySelfScores[k]);
+      resultBanner.classList.remove('show');
+      renderQuestions(false);
+    });
+
+    renderQuestions(false);
+  </script>
+</body>
+</html>
